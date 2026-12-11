@@ -2,22 +2,23 @@
 
 ```mermaid
 flowchart TD
-    Start(["Load clean and backdoored reference checkpoints of the same CNN"])
-    Baseline["Measure reference backdoor success rate (BSR) on the triggered local validation set"]
-    Test["Test each layer separately: replace it in the backdoored model with its clean counterpart and measure the BSR drop"]
+    Start(["Receives the global model from the server"])
+    Train["Trains it on the benign dataset to obtain a benign model, and on the poisoned dataset to obtain a poisoned model"]
+    Baseline["Measure reference backdoor success rate (BSR) of the poisoned model"]
+    Test["Test each layer separately: replace it in the poisoned model with its clean counterpart and measure the BSR drop"]
     Rank["Rank layers by largest BSR drop first"]
     Copy["Start from a copy of the clean model"]
-    Transfer["Copy the next ranked layer from the backdoored model, keeping earlier replacements"]
-    Measure["Measure BSR on the same local validation set"]
-    Threshold{"At least 95% of the backdoored reference BSR?"}
+    Substitution["Performs backward layer substitution in the order obntained earlier"]
+    Increment["Incrementally copy the layer from the malicious model to the benign model"]
+    Threshold{"Has the BSR reached the threshold fixed by the attacker?"}
     More{"Any ranked layers left?"}
-    Confirm(["Record the subset that reached the threshold"])
+    Confirm(["Record the subset that reached the threshold as BC-layers"])
     Unconfirmed(["Report that the threshold was not reached"])
 
-    Start --> Baseline --> Test --> Rank --> Copy --> Transfer --> Measure --> Threshold
+    Start --> Train --> Baseline --> Test --> Rank --> Copy --> Substitution --> Increment --> Threshold
     Threshold -->|Yes| Confirm
     Threshold -->|No| More
-    More -->|Yes| Transfer
+    More -->|Yes| Increment
     More -->|No| Unconfirmed
 ```
 
